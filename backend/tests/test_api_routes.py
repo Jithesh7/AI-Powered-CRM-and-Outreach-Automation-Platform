@@ -209,7 +209,6 @@ def test_generate_campaign_draft_success(client, authenticated_user, monkeypatch
     assert body["model"] == "server-template"
 
 
-
 def test_get_draft_success(client, authenticated_user, monkeypatch):
     from backend.app.repositories import drafts_repo
 
@@ -476,7 +475,7 @@ def test_replay_eligible_error(client, authenticated_user, isolated_api_state):
     response = client.post("/api/v1/error_center/err_001/replay")
 
     assert response.status_code == 200
-    assert response.json()["status"] == "replay_queued"
+    assert response.json()["status"] == "retrying"
 
 
 def test_replay_missing_error_returns_404(
@@ -534,7 +533,9 @@ def test_replay_error_forbidden_for_researcher(client, authenticated_user):
     assert response.status_code == 403
 
 
-def test_admin_can_list_errors(client, authenticated_user):
+def test_admin_can_list_errors(
+    client, authenticated_user, isolated_api_state
+):
     authenticated_user(ADMIN)
 
     response = client.get("/api/v1/error_center")
@@ -546,3 +547,8 @@ def test_list_errors_requires_authentication(client):
     response = client.get("/api/v1/error_center")
 
     assert response.status_code == 403
+
+def test_provider_callback_requires_signature(client):
+    response = client.post("/api/v1/callbacks", json={})
+
+    assert response.status_code == 401
